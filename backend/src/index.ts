@@ -21,6 +21,12 @@ const io = new Server(httpServer, {
 });
 
 async function boot(): Promise<void> {
+  // Fail fast on missing required secrets in non-test environments
+  if (process.env.NODE_ENV !== 'test') {
+    if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is required');
+    if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
+  }
+
   const pubClient = getRedisClient();
   const subClient = pubClient.duplicate();
   await Promise.all([pubClient.connect(), subClient.connect()]);

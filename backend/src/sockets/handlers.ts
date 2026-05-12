@@ -89,8 +89,8 @@ export function registerHandlers(io: Server, socket: Socket): void {
     if (!speaker || speaker.muted) return;
 
     handleSpeakerAudio(
+      roomId,
       userId,
-      speaker.language,
       audio,
       participants,
       (targetLang, translatedAudio) => {
@@ -134,7 +134,7 @@ export function registerHandlers(io: Server, socket: Socket): void {
     };
     if (userId && roomId) {
       leaveRoom(roomId, userId);
-      cleanupSpeaker(userId);
+      cleanupSpeaker(roomId, userId);
       io.to(roomId).emit('room:participants', getRoomParticipants(roomId));
     }
   });

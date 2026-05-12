@@ -12,8 +12,8 @@ interface WorkerEntry {
 
 const workerMap = new Map<string, WorkerEntry>();
 
-function key(speakerId: string, targetLanguage: string): string {
-  return `${speakerId}::${targetLanguage}`;
+function key(roomId: string, speakerId: string, targetLanguage: string): string {
+  return `${roomId}::${speakerId}::${targetLanguage}`;
 }
 
 function isSilent(base64PCM16: string): boolean {
@@ -30,8 +30,8 @@ function isSilent(base64PCM16: string): boolean {
  * Creates workers on demand; one per (speakerId, targetLanguage) pair.
  */
 export function handleSpeakerAudio(
+  roomId: string,
   speakerId: string,
-  speakerLanguage: string,
   base64PCM16: string,
   roomParticipants: Participant[],
   onTranslated: (targetLanguage: string, base64PCM16: string) => void
@@ -45,7 +45,7 @@ export function handleSpeakerAudio(
   );
 
   for (const targetLang of targetLanguages) {
-    const k = key(speakerId, targetLang);
+    const k = key(roomId, speakerId, targetLang);
     if (!workerMap.has(k)) {
       const worker = new TranslationWorker(targetLang);
       worker.onTranslatedAudio((audio) => onTranslated(targetLang, audio));
@@ -57,10 +57,11 @@ export function handleSpeakerAudio(
   }
 }
 
-/** Close all workers belonging to a speaker (call on disconnect). */
-export function cleanupSpeaker(speakerId: string): void {
+/** Close all workers belonging to a speaker in a room (call on disconnect). */
+export function cleanupSpeaker(roomId: string, speakerId: string): void {
+  const prefix = `${roomId}::${speakerId}::`;
   for (const [k, entry] of workerMap) {
-    if (k.startsWith(`${speakerId}::`)) {
+    if (k.startsWith(prefix)) {
       entry.worker.close();
       workerMap.delete(k);
     }

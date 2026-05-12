@@ -33,12 +33,16 @@ export function useAudioStream(
   const workletRef = useRef<AudioWorkletNode | null>(null);
   const nextPlayTimeRef = useRef<number>(0);
   const muteRef = useRef(false);
+  // Always holds the latest socket so the worklet handler reads it dynamically
+  const socketLatestRef = useRef<Socket | null>(socket);
 
   const [muted, setMuted] = useState(false);
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
 
   // Keep muteRef in sync so the worklet message handler always sees latest value
   useEffect(() => { muteRef.current = muted; }, [muted]);
+  // Keep socketLatestRef current so worklet onmessage always sees the live socket
+  useEffect(() => { socketLatestRef.current = socket; }, [socket]);
 
   // Listen for incoming translated audio
   useEffect(() => {
@@ -93,8 +97,9 @@ export function useAudioStream(
       worklet.port.onmessage = ({
         data,
       }: MessageEvent<{ type: string; buffer: ArrayBuffer }>) => {
-        if (data.type !== 'chunk' || muteRef.current || !socket) return;
-        socket.emit('audio:send', { audio: encodeBase64(data.buffer) });
+        // Read socketLatestRef.current at call time — not the stale closure value
+        if (data.type !== 'chunk' || muteRef.current || !socketLatestRef.current) return;
+        socketLatestRef.current.emit('audio:send', { audio: encodeBase64(data.buffer) });
       };
 
       source.connect(worklet);
@@ -104,7 +109,7 @@ export function useAudioStream(
       console.error('[mic]', err);
       setHasPermission(false);
     }
-  }, [socket]);
+  }, []); // no socket dependency — reads ref at call time
 
   const stopMic = useCallback(() => {
     workletRef.current?.disconnect();
