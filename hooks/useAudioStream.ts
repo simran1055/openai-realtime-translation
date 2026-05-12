@@ -50,7 +50,7 @@ export function useAudioStream(
 
       onIncomingAudio(speakerId);
 
-      const f32 = decodePCM16(audio);
+      const f32 = decodePCM16(audio) as Float32Array<ArrayBuffer>;
       const buf = ctx.createBuffer(1, f32.length, SAMPLE_RATE);
       buf.copyToChannel(f32, 0);
 
